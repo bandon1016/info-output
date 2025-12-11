@@ -4,19 +4,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>蝦子現撈 - 角色資料填寫單</title>
-
-    <!-- 載入 Tailwind CSS -->
+    <title>蝦子現撈 - 角色數值填表匯出</title>
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- 載入 React 和 ReactDOM -->
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-
-    <!-- 載入 Babel 用於解析 JSX -->
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
     <style>
+        body {
+            background-color: #111827;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
         .custom-scrollbar::-webkit-scrollbar {
             width: 8px;
         }
@@ -35,9 +33,32 @@
             background: #6b7280;
         }
 
-        body {
-            background-color: #111827;
-            color: white;
+        /* Smooth focus transition */
+        input,
+        select {
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+
+        /* Animation */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
         }
     </style>
 </head>
@@ -48,62 +69,60 @@
     <script type="text/babel">
         const { useState } = React;
 
-        // --- 圖示組件 ---
-        const ShrimpIcon = ({ className }) => (
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                <path d="M17.5 7.5c-1-2-3-3-5.5-3s-4.5 1.5-5.5 3.5c-1 2 .5 5 2.5 6.5 2 1.5 5 1.5 7 0" />
-                <path d="M12 18c-2 1-3 1-4.5.5" />
-                <path d="M9 7.5a6 6 0 0 1 6 0" />
-                <path d="M8.5 11a6 6 0 0 1 7 0" />
-                <path d="M16 14.5l3 3" />
-                <path d="M18.5 14l2.5 1.5" />
-                <path d="M19 6c1.5-2 3-2 3-2" />
-                <path d="M18 5c1-2 1.5-3 1.5-3" />
-                <circle cx="17.5" cy="7.5" r="0.5" fill="currentColor" />
-            </svg>
-        );
-        const FileText = ({ className }) => (
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><line x1="10" x2="8" y1="9" y2="9" /></svg>
-        );
-
-        // 定義職業列表
         const JOB_LIST = ['王族', '妖精', '騎士', '法師', '黑暗妖精', '槍手', '龍鬥士', '暗黑騎士', '狂戰士', '神聖劍士', '死神', '雷神', '魔劍士'];
 
-        // 初始空值狀態
         const INITIAL_INPUTS = {
-            job: '雷神', level: '', levelPct: '', loopCount: '', totalUnlockCount: '', damage: '', accuracy: '', defense: '', reduction: '', pvpReduction: '', stunHit: '', stunRes: '',
+            job: '雷神', level: '', levelPct: '', loopCount: '', damage: '', accuracy: '', defense: '', reduction: '', pvpReduction: '', stunHit: '', stunRes: '',
             starZeus: '', starAtun: '', starZilian: '', starGrit: '', starIshtee: '',
             transPurple: '', transRed: '', dollPurple: '', dollRed: '', relicPurple: '', relicRed: '',
-            elixir: '', halfElixir: '', proficiency: '', collection: '',
+            elixir: '', halfElixir: '', proficiency: '', proficiencyPurple: '', collection: '',
             goldSkill: '', goldDoll: '', goldTrans: '', goldRelic: '',
             storageAccessory: '', uniquePurple: '', rank: '',
             totemThebes: '', totemTikal: '', totemAtlantis: '',
             goldDollAwakenedCount: '', goldTransAwakenedCount: '', goldRelicAwakenedCount: '',
+            loopUnlockCount: ''
         };
 
-        function DataEntryForm() {
+        // Icons
+        const Icons = {
+            Download: ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" /></svg>,
+            User: ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
+            Sword: ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="14.5 17.5 3 22 4.5 10.5 14.5 17.5" /><line x1="14.5" x2="22" y1="17.5" y2="22" /><line x1="4.5" x2="2" y1="10.5" y2="2" /><line x1="8" x2="16" y1="14" y2="6" /><line x1="10" x2="18" y1="16" y2="8" /><line x1="17" x2="19" y1="7" y2="5" /><line x1="19" x2="21" y1="5" y2="3" /><line x1="16" x2="21" y1="3" y2="8" /></svg>,
+            Layers: ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>,
+            Gem: ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 3h12l4 6-10 13L2 9Z" /><path d="M11 3 8 9l4 13 4-13-3-6" /><path d="M2 9h20" /></svg>,
+            Copy: ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>,
+            Check: ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12" /></svg>
+        };
+
+        // 【修正點】：將 InputField 移到 CharacterForm 外面，避免每次輸入重新渲染導致焦點遺失
+        const InputField = ({ label, name, value, onChange, placeholder = "0", tabIndex }) => (
+            <div className="flex flex-col group">
+                <label className="text-xs text-gray-400 mb-1 group-focus-within:text-blue-400 transition-colors">{label}</label>
+                <input
+                    type="number"
+                    name={name}
+                    value={value}
+                    onChange={onChange}
+                    placeholder={placeholder}
+                    tabIndex={tabIndex}
+                    className="w-full p-2.5 bg-gray-800 border border-gray-600 rounded-lg text-white focus:border-blue-500 focus:bg-gray-750 outline-none text-sm font-medium tracking-wide placeholder-gray-600"
+                />
+            </div>
+        );
+
+        function CharacterForm() {
             const [inputs, setInputs] = useState(INITIAL_INPUTS);
+            const [exportText, setExportText] = useState('');
+            const [copied, setCopied] = useState(false);
+            const { useEffect } = React;
 
-            const handleInputChange = (e) => {
-                const { name, value, type, checked } = e.target;
-                let newValue = type === 'checkbox' ? checked : value;
-                if (type === 'number' && newValue !== '') {
-                    const numericValue = parseFloat(newValue);
-                    if (numericValue < 0) newValue = 0;
-                }
-                setInputs(prev => ({ ...prev, [name]: newValue }));
-            };
-
-            const handleExportTxt = () => {
-                const { job, level } = inputs;
-                const filename = `角色資料_${level || '?'}等_${job}_${new Date().toISOString().slice(0, 10)}.txt`;
-
-                let content = `=== 蝦子現撈 - 角色資料回報單 ===\n`;
-                content += `填寫日期: ${new Date().toLocaleString()}\n\n`;
+            useEffect(() => {
+                let content = `=== 蝦子現撈估價系統 - 角色數值單 ===\n`;
+                content += `匯出日期: ${new Date().toLocaleString()}\n\n`;
 
                 content += `[1. 角色基本資訊]\n`;
                 content += `職業: ${inputs.job}\n`;
-                content += `等級: ${inputs.level}\n`;
+                content += `等級: ${inputs.level} (${inputs.levelPct}%)\n`;
                 content += `收藏完成度: ${inputs.collection}%\n\n`;
 
                 content += `[2. 機體綜合素質]\n`;
@@ -115,8 +134,8 @@
                 content += `暈命: ${inputs.stunHit}%\n`;
                 content += `暈抗: ${inputs.stunRes}%\n`;
                 content += `紋樣滿圈數: ${inputs.loopCount}\n`;
-                content += `紋樣解鎖總條數: ${inputs.totalUnlockCount}\n`;
-                content += `熟練度條數: ${inputs.proficiency}\n`;
+                content += `紋樣解鎖總條數: ${inputs.loopUnlockCount}\n`;
+                content += `熟練度條數: ${inputs.proficiency} (紫: ${inputs.proficiencyPurple})\n`;
                 content += `圖騰等級: 底比斯(${inputs.totemThebes}), 提卡爾(${inputs.totemTikal}), 亞特蘭提斯(${inputs.totemAtlantis})\n`;
                 content += `守護星(%): 宙斯(${inputs.starZeus}), 阿頓(${inputs.starAtun}), 絲莉安(${inputs.starZilian}), 格力特(${inputs.starGrit}), 伊詩蒂(${inputs.starIshtee})\n\n`;
 
@@ -136,7 +155,22 @@
                 content += `獨特紫(商): ${inputs.uniquePurple}\n`;
                 content += `爵位: ${inputs.rank}\n\n`;
 
-                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                setExportText(content);
+            }, [inputs]);
+
+            const copyToClipboard = () => {
+                navigator.clipboard.writeText(exportText).then(() => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                });
+            };
+
+            const handleExportTxt = () => {
+                const { job, level } = inputs;
+                const safeLevel = level || '0';
+                const filename = `蝦子嚴選_${safeLevel}等_${job}_${new Date().toISOString().slice(0, 10)}.txt`;
+
+                const blob = new Blob([exportText], { type: 'text/plain;charset=utf-8' });
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = url;
@@ -145,102 +179,177 @@
                 URL.revokeObjectURL(url);
             };
 
+            const handleInputChange = (e) => {
+                const { name, value, type } = e.target;
+                let newValue = value;
+                if (type === 'number' && newValue !== '') {
+                    const numericValue = parseFloat(newValue);
+                    if (numericValue < 0) newValue = 0;
+                }
+                setInputs(prev => ({ ...prev, [name]: newValue }));
+            };
+
+
+
             return (
-                <div className="min-h-screen bg-gray-900 text-gray-100 font-sans pb-12 flex flex-col items-center">
-                    <header className="bg-gray-950 text-white p-6 shadow-lg border-b border-gray-800 w-full mb-8">
-                        <div className="max-w-4xl mx-auto flex items-center justify-center gap-3">
-                            <ShrimpIcon className="w-10 h-10 text-orange-500" />
-                            <div>
-                                <h1 className="text-2xl font-bold tracking-wide">蝦子現撈 - 角色資料填寫單</h1>
-                                <p className="text-gray-400 text-sm text-center">請填寫詳細數值後匯出傳送</p>
-                            </div>
-                        </div>
-                    </header>
+                <div className="min-h-screen p-6 flex flex-col items-center pb-20">
+                    <div className="max-w-5xl w-full animate-fade-in">
+                        <header className="mb-10 text-center relative">
+                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-blue-500/20 blur-[80px] rounded-full -z-10"></div>
+                            <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-emerald-400 drop-shadow-sm">角色數值填表</h1>
+                            <p className="text-gray-400 mt-3 text-sm font-light tracking-wider">填寫完畢後匯出文字檔，即可快速匯入估價系統</p>
+                        </header>
 
-                    <div className="w-full max-w-4xl px-4 space-y-6">
-
-                        {/* 1. 基本資訊 */}
-                        <div className="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700">
-                            <h2 className="text-lg font-bold text-blue-400 mb-4 border-b border-gray-700 pb-2">1. 角色基本資訊</h2>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                <div><label className="block text-sm font-medium text-gray-400 mb-1">職業</label><select name="job" value={inputs.job} onChange={handleInputChange} className="w-full p-2 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-white">{JOB_LIST.map(job => (<option key={job} value={job}>{job}</option>))}</select></div>
-                                <div><label className="block text-sm font-medium text-gray-400 mb-1">等級</label><input type="number" placeholder="90" name="level" value={inputs.level} onChange={handleInputChange} className="w-full p-2 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none placeholder-gray-600 text-white" /></div>
-                                <div><label className="block text-sm font-medium text-gray-400 mb-1">收藏完成度 (%)</label><input type="number" placeholder="0" name="collection" value={inputs.collection} onChange={handleInputChange} className="w-full p-2 bg-gray-900 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none placeholder-gray-600 text-white" /></div>
-                            </div>
-                        </div>
-
-                        {/* 2. 機體素質 */}
-                        <div className="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700">
-                            <h2 className="text-lg font-bold text-green-400 mb-4 border-b border-gray-700 pb-2">2. 機體綜合素質</h2>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                                {[{ label: '傷害', name: 'damage' }, { label: '命中', name: 'accuracy' }, { label: '防禦', name: 'defense' }, { label: '減傷', name: 'reduction' }, { label: 'PVP 減傷', name: 'pvpReduction' }, { label: '暈命 (%)', name: 'stunHit' }, { label: '暈抗 (%)', name: 'stunRes' }, { label: '紋樣滿圈數', name: 'loopCount' }, { label: '紋樣解鎖總條數', name: 'totalUnlockCount' }, { label: '熟練度條數', name: 'proficiency' }].map(field => (
-                                    <div key={field.name}><label className="block text-xs font-medium text-gray-400 mb-1">{field.label}</label><input type="number" placeholder="0" name={field.name} value={inputs[field.name]} onChange={handleInputChange} className="w-full p-2 bg-gray-900 border border-gray-600 rounded focus:border-blue-500 outline-none transition placeholder-gray-600 text-white" /></div>
-                                ))}
-                            </div>
-
-                            <div className="bg-gray-900/50 rounded-lg p-4 border border-gray-700 mb-4">
-                                <h3 className="flex items-center gap-2 text-sm font-bold text-yellow-500 mb-3">守護星 (完成度 %)</h3>
-                                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                                    {[{ label: '宙斯', name: 'starZeus' }, { label: '阿頓', name: 'starAtun' }, { label: '絲莉安', name: 'starZilian' }, { label: '格力特', name: 'starGrit' }, { label: '伊詩蒂', name: 'starIshtee' }].map(field => (
-                                        <div key={field.name}><label className="block text-xs font-medium text-gray-400 mb-1">{field.label}</label><input type="number" placeholder="0%" name={field.name} value={inputs[field.name]} onChange={handleInputChange} className="w-full p-2 bg-gray-800 border border-gray-600 rounded focus:border-yellow-500 outline-none transition text-center placeholder-gray-600 text-white" /></div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="bg-gray-900/50 rounded-lg p-4 border border-gray-700">
-                                <h3 className="flex items-center gap-2 text-sm font-bold text-orange-500 mb-3">圖騰等級</h3>
-                                <div className="grid grid-cols-3 gap-3">
-                                    {[{ label: '底比斯', name: 'totemThebes' }, { label: '提卡爾', name: 'totemTikal' }, { label: '亞特蘭提斯', name: 'totemAtlantis' }].map(field => (
-                                        <div key={field.name}><label className="block text-xs font-medium text-gray-400 mb-1">{field.label}</label><input type="number" placeholder="0" name={field.name} value={inputs[field.name]} onChange={handleInputChange} className="w-full p-2 bg-gray-800 border border-gray-600 rounded focus:border-orange-500 outline-none transition text-center placeholder-gray-600 text-white" /></div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* 3. 卡池與資源 */}
-                        <div className="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700">
-                            <h2 className="text-lg font-bold text-purple-400 mb-4 border-b border-gray-700 pb-2">3. 變身 / 娃娃 / 聖物 / 資源</h2>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-6">
-                                {[{ label: '變身 (紫)', name: 'transPurple' }, { label: '變身 (紅)', name: 'transRed' }, { label: '娃娃 (紫)', name: 'dollPurple' }, { label: '娃娃 (紅)', name: 'dollRed' }, { label: '聖物 (紫)', name: 'relicPurple' }, { label: '聖物 (紅)', name: 'relicRed' }, { label: '萬能藥', name: 'elixir' }, { label: '哈芙', name: 'halfElixir' }].map(field => (
-                                    <div key={field.name} className="relative"><label className="block text-xs font-bold mb-1 text-gray-400">{field.label}</label><input type="number" placeholder="0" name={field.name} value={inputs[field.name]} onChange={handleInputChange} className="w-full p-2 border-b-2 border-gray-600 focus:border-purple-500 outline-none bg-transparent placeholder-gray-600 text-white" /></div>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* 4. 進階設定 */}
-                        <div className="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700">
-                            <h2 className="text-lg font-bold text-cyan-400 mb-4 border-b border-gray-700 pb-2">4. 進階設定 (高價物品)</h2>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-6">
-                                {[{ label: '金技', name: 'goldSkill', hasAwakening: false }, { label: '金娃', name: 'goldDoll', hasAwakening: true, awakenKey: 'goldDollAwakenedCount' }, { label: '金變', name: 'goldTrans', hasAwakening: true, awakenKey: 'goldTransAwakenedCount' }, { label: '金聖物', name: 'goldRelic', hasAwakening: true, awakenKey: 'goldRelicAwakenedCount' }, { label: '可存倉飾品', name: 'storageAccessory', hasAwakening: false }, { label: '獨特紫(商)', name: 'uniquePurple', hasAwakening: false }, { label: '爵位', name: 'rank', hasAwakening: false }].map(field => (
-                                    <div key={field.name} className="relative">
-                                        <div className="flex justify-between items-center mb-1">
-                                            <label className="block text-xs font-bold text-gray-400">{field.label}</label>
-                                            {field.hasAwakening && (<div className="flex items-center gap-1" title="輸入覺醒數量"><span className="text-[10px] text-pink-400">覺醒:</span><input type="number" name={field.awakenKey} value={inputs[field.awakenKey]} onChange={handleInputChange} placeholder="0" min="0" className="w-10 p-1 text-center bg-gray-900 border border-pink-500/50 rounded text-[10px] focus:border-pink-500 outline-none text-pink-300 placeholder-gray-600" /></div>)}
+                        <div className="space-y-8">
+                            {/* 1. 基本資訊 */}
+                            <section className="bg-gray-900/60 backdrop-blur-sm p-6 rounded-2xl border border-gray-700/50 shadow-xl transition-all hover:border-blue-500/30">
+                                <h2 className="flex items-center gap-2 text-lg font-bold text-gray-200 mb-6 border-b border-gray-700/50 pb-3">
+                                    <Icons.User className="w-5 h-5 text-blue-400" />
+                                    1. 角色基本資訊
+                                </h2>
+                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+                                    <div className="flex flex-col group">
+                                        <label className="text-xs text-gray-400 mb-1 group-focus-within:text-blue-400 transition-colors">職業</label>
+                                        <div className="relative">
+                                            <select
+                                                name="job"
+                                                value={inputs.job}
+                                                onChange={handleInputChange}
+                                                tabIndex="1"
+                                                className="w-full p-2.5 bg-gray-800 border border-gray-600 rounded-lg text-white focus:border-blue-500 outline-none appearance-none cursor-pointer"
+                                            >
+                                                {JOB_LIST.map(job => <option key={job} value={job}>{job}</option>)}
+                                            </select>
+                                            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                                <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+                                            </div>
                                         </div>
-                                        <input type="number" placeholder="0" name={field.name} value={inputs[field.name]} onChange={handleInputChange} className="w-full p-2 border-b-2 border-gray-600 focus:border-cyan-500 outline-none bg-transparent placeholder-gray-600 text-white" />
                                     </div>
-                                ))}
+                                    <InputField label="等級" name="level" value={inputs.level} onChange={handleInputChange} tabIndex="2" />
+                                    <InputField label="等級百分比 (%)" name="levelPct" value={inputs.levelPct} onChange={handleInputChange} placeholder="0.00" tabIndex="3" />
+                                    <InputField label="收藏完成度 (%)" name="collection" value={inputs.collection} onChange={handleInputChange} tabIndex="4" />
+                                </div>
+                            </section>
+
+                            {/* 2. 機體素質 */}
+                            <section className="bg-gray-900/60 backdrop-blur-sm p-6 rounded-2xl border border-gray-700/50 shadow-xl transition-all hover:border-blue-500/30">
+                                <h2 className="flex items-center gap-2 text-lg font-bold text-gray-200 mb-6 border-b border-gray-700/50 pb-3">
+                                    <Icons.Sword className="w-5 h-5 text-blue-400" />
+                                    2. 機體綜合素質
+                                </h2>
+                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+                                    <InputField label="傷害" name="damage" value={inputs.damage} onChange={handleInputChange} tabIndex="10" />
+                                    <InputField label="命中" name="accuracy" value={inputs.accuracy} onChange={handleInputChange} tabIndex="11" />
+                                    <InputField label="防禦" name="defense" value={inputs.defense} onChange={handleInputChange} tabIndex="12" />
+                                    <InputField label="減傷" name="reduction" value={inputs.reduction} onChange={handleInputChange} tabIndex="13" />
+                                    <InputField label="PVP 減傷" name="pvpReduction" value={inputs.pvpReduction} onChange={handleInputChange} tabIndex="14" />
+                                    <InputField label="暈命 (%)" name="stunHit" value={inputs.stunHit} onChange={handleInputChange} tabIndex="15" />
+                                    <InputField label="暈抗 (%)" name="stunRes" value={inputs.stunRes} onChange={handleInputChange} tabIndex="16" />
+                                    <InputField label="紋樣滿圈數" name="loopCount" value={inputs.loopCount} onChange={handleInputChange} tabIndex="17" />
+                                    <InputField label="紋樣解鎖總條數" name="loopUnlockCount" value={inputs.loopUnlockCount} onChange={handleInputChange} tabIndex="18" />
+                                    <InputField label="熟練度條數" name="proficiency" value={inputs.proficiency} onChange={handleInputChange} tabIndex="19" />
+                                    <InputField label="紫熟練度" name="proficiencyPurple" value={inputs.proficiencyPurple} onChange={handleInputChange} tabIndex="20" />
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                    <div className="bg-gray-800/40 p-5 rounded-xl border border-gray-700/30">
+                                        <h3 className="text-sm font-bold text-orange-400 mb-4 flex items-center gap-2">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
+                                            圖騰等級
+                                        </h3>
+                                        <div className="grid grid-cols-3 gap-4">
+                                            <InputField label="底比斯" name="totemThebes" value={inputs.totemThebes} onChange={handleInputChange} tabIndex="30" />
+                                            <InputField label="提卡爾" name="totemTikal" value={inputs.totemTikal} onChange={handleInputChange} tabIndex="31" />
+                                            <InputField label="亞特蘭提斯" name="totemAtlantis" value={inputs.totemAtlantis} onChange={handleInputChange} tabIndex="32" />
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-gray-800/40 p-5 rounded-xl border border-gray-700/30">
+                                        <h3 className="text-sm font-bold text-yellow-400 mb-4 flex items-center gap-2">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-500"></span>
+                                            守護星 (%)
+                                        </h3>
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                                            <InputField label="宙斯" name="starZeus" value={inputs.starZeus} onChange={handleInputChange} tabIndex="40" />
+                                            <InputField label="阿頓" name="starAtun" value={inputs.starAtun} onChange={handleInputChange} tabIndex="41" />
+                                            <InputField label="絲莉安" name="starZilian" value={inputs.starZilian} onChange={handleInputChange} tabIndex="42" />
+                                            <InputField label="格力特" name="starGrit" value={inputs.starGrit} onChange={handleInputChange} tabIndex="43" />
+                                            <InputField label="伊詩蒂" name="starIshtee" value={inputs.starIshtee} onChange={handleInputChange} tabIndex="44" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+
+                            {/* 3. 卡池資源 */}
+                            <section className="bg-gray-900/60 backdrop-blur-sm p-6 rounded-2xl border border-gray-700/50 shadow-xl transition-all hover:border-blue-500/30">
+                                <h2 className="flex items-center gap-2 text-lg font-bold text-gray-200 mb-6 border-b border-gray-700/50 pb-3">
+                                    <Icons.Layers className="w-5 h-5 text-purple-400" />
+                                    3. 變身/娃娃/聖物/資源
+                                </h2>
+                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+                                    <InputField label="紫變" name="transPurple" value={inputs.transPurple} onChange={handleInputChange} tabIndex="50" />
+                                    <InputField label="紅變" name="transRed" value={inputs.transRed} onChange={handleInputChange} tabIndex="51" />
+                                    <InputField label="紫娃" name="dollPurple" value={inputs.dollPurple} onChange={handleInputChange} tabIndex="52" />
+                                    <InputField label="紅娃" name="dollRed" value={inputs.dollRed} onChange={handleInputChange} tabIndex="53" />
+                                    <InputField label="紫聖物" name="relicPurple" value={inputs.relicPurple} onChange={handleInputChange} tabIndex="54" />
+                                    <InputField label="紅聖物" name="relicRed" value={inputs.relicRed} onChange={handleInputChange} tabIndex="55" />
+                                    <InputField label="萬能藥" name="elixir" value={inputs.elixir} onChange={handleInputChange} tabIndex="56" />
+                                    <InputField label="哈芙" name="halfElixir" value={inputs.halfElixir} onChange={handleInputChange} tabIndex="57" />
+                                </div>
+                            </section>
+
+                            {/* 4. 進階設定 */}
+                            <section className="bg-gray-900/60 backdrop-blur-sm p-6 rounded-2xl border border-gray-700/50 shadow-xl transition-all hover:border-blue-500/30">
+                                <h2 className="flex items-center gap-2 text-lg font-bold text-gray-200 mb-6 border-b border-gray-700/50 pb-3">
+                                    <Icons.Gem className="w-5 h-5 text-cyan-400" />
+                                    4. 進階設定 (高價物品)
+                                </h2>
+                                <div className="grid grid-cols-2 gap-5">
+                                    <InputField label="金技" name="goldSkill" value={inputs.goldSkill} onChange={handleInputChange} tabIndex="60" />
+                                    <div className="hidden lg:block"></div> {/* Spacer for alignment */}
+
+                                    <div className="col-span-2 grid grid-cols-2 lg:grid-cols-4 gap-5 p-4 bg-cyan-900/10 rounded-xl border border-cyan-500/10">
+                                        <InputField label="金娃" name="goldDoll" value={inputs.goldDoll} onChange={handleInputChange} tabIndex="61" />
+                                        <InputField label="金娃(覺醒)" name="goldDollAwakenedCount" value={inputs.goldDollAwakenedCount} onChange={handleInputChange} tabIndex="62" />
+                                        <InputField label="金變" name="goldTrans" value={inputs.goldTrans} onChange={handleInputChange} tabIndex="63" />
+                                        <InputField label="金變(覺醒)" name="goldTransAwakenedCount" value={inputs.goldTransAwakenedCount} onChange={handleInputChange} tabIndex="64" />
+                                        <InputField label="金聖物" name="goldRelic" value={inputs.goldRelic} onChange={handleInputChange} tabIndex="65" />
+                                        <InputField label="金聖物(覺醒)" name="goldRelicAwakenedCount" value={inputs.goldRelicAwakenedCount} onChange={handleInputChange} tabIndex="66" />
+                                    </div>
+
+                                    <InputField label="可存倉飾品" name="storageAccessory" value={inputs.storageAccessory} onChange={handleInputChange} tabIndex="67" />
+                                    <InputField label="獨特紫(商)" name="uniquePurple" value={inputs.uniquePurple} onChange={handleInputChange} tabIndex="68" />
+                                    <InputField label="爵位" name="rank" value={inputs.rank} onChange={handleInputChange} tabIndex="69" />
+                                </div>
+                            </section>
+                        </div>
+
+                        <div className="mt-12 flex justify-center pb-12 w-full gap-4">
+                            <div className="bg-gray-900/90 backdrop-blur-md p-4 rounded-2xl border border-gray-700 shadow-2xl flex gap-4">
+                                <button
+                                    onClick={handleExportTxt}
+                                    className="flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 text-white font-bold py-3 px-8 rounded-xl shadow-lg transform hover:scale-105 transition duration-200"
+                                >
+                                    <Icons.Download className="w-5 h-5" />
+                                    匯出 TXT 檔案
+                                </button>
+
+                                <button
+                                    onClick={copyToClipboard}
+                                    className={`flex items-center justify-center gap-2 text-white font-bold py-3 px-8 rounded-xl transition-all duration-200 transform hover:scale-105 ${copied ? 'bg-blue-600 shadow-[0_0_20px_rgba(37,99,235,0.4)]' : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-lg'}`}
+                                >
+                                    {copied ? <Icons.Check className="w-5 h-5" /> : <Icons.Copy className="w-5 h-5" />}
+                                    {copied ? '已複製內容！' : '一鍵複製全部'}
+                                </button>
                             </div>
                         </div>
-
-                        {/* 匯出按鈕 */}
-                        <div className="sticky bottom-4 z-10">
-                            <button
-                                onClick={handleExportTxt}
-                                className="w-full max-w-md mx-auto flex items-center justify-center gap-2 p-4 bg-green-600 hover:bg-green-500 rounded-xl text-white font-bold text-lg shadow-xl transition transform hover:scale-105"
-                            >
-                                <FileText className="w-6 h-6" />
-                                匯出資料 (TXT)
-                            </button>
-                        </div>
-
                     </div>
                 </div>
             );
         }
 
         const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<DataEntryForm />);
+        root.render(<CharacterForm />);
     </script>
 </body>
 
